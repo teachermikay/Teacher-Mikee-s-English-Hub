@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -102,6 +102,18 @@
             color: var(--accent-pink);
         }
 
+        /* Mode Selector Styling */
+        .mode-select {
+            padding: 8px 12px;
+            border-radius: 20px;
+            border: 2px solid var(--accent-pink);
+            font-family: 'Jua';
+            background: white;
+            color: var(--accent-pink);
+            cursor: pointer;
+            outline: none;
+        }
+
         button {
             padding: 8px 15px;
             border: none;
@@ -125,11 +137,23 @@
         .btn-music { background: #e2d1f9; color: #555; }
         .btn-fs { background: #fff5ba; color: #555; }
 
-        /* --- Game Board --- */
-        #board {
+        /* --- View Containers --- */
+        .view-container {
+            display: none;
+            height: calc(100vh - 80px);
             position: relative;
             z-index: 5;
-            height: calc(100vh - 80px);
+            width: 100%;
+        }
+
+        .view-container.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* --- 1. DEFAULT BOARD MODE --- */
+        #board {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
             grid-auto-rows: minmax(120px, 1fr);
@@ -137,6 +161,7 @@
             padding: 30px;
             overflow-y: auto;
             justify-content: center;
+            width: 100%;
         }
 
         .emoji-card {
@@ -158,7 +183,6 @@
             border-color: var(--accent-pink);
         }
 
-        /* Highlight during Random Pick Roulette */
         .emoji-card.highlight {
             background: var(--pastel-yellow);
             transform: scale(1.15);
@@ -177,6 +201,73 @@
             0% { transform: scale(1); }
             50% { transform: scale(1.4); }
             100% { transform: scale(1); }
+        }
+
+        /* --- 2. WHEEL MODE --- */
+        .wheel-wrap {
+            position: relative;
+            width: 320px;
+            height: 320px;
+        }
+        
+        .wheel-outer {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 10px solid white;
+            box-shadow: 0 10px 0 var(--pastel-blue);
+            position: relative;
+            overflow: hidden;
+            transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1);
+            background: conic-gradient(
+                var(--pastel-pink) 0deg 45deg, var(--pastel-blue) 45deg 90deg,
+                var(--pastel-purple) 90deg 135deg, var(--pastel-yellow) 135deg 180deg,
+                var(--pastel-green) 180deg 225deg, var(--pastel-pink) 225deg 270deg,
+                var(--pastel-blue) 270deg 315deg, var(--pastel-purple) 315deg 360deg
+            );
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 40px;
+            background: var(--accent-pink);
+            clip-path: polygon(50% 100%, 0 0, 100% 0);
+            z-index: 10;
+        }
+
+        .wheel-center {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px; height: 60px;
+            background: white;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem;
+            z-index: 5;
+            box-shadow: 0 4px 0 var(--pastel-blue);
+        }
+
+        /* --- 3. BOX MODE --- */
+        .mystery-box-item {
+            font-size: 10rem;
+            cursor: pointer;
+            filter: drop-shadow(0 10px 0 rgba(0,0,0,0.1));
+            animation: boxIdle 3s infinite ease-in-out;
+            transition: transform 0.2s;
+        }
+
+        @keyframes boxIdle {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        .mystery-box-item:active {
+            transform: scale(0.9);
         }
 
         /* --- Reward Popup --- */
@@ -222,6 +313,7 @@
         .particle {
             position: absolute;
             pointer-events: none;
+            z-index: 1000;
             animation: particleMove 1s ease-out forwards;
         }
 
@@ -249,6 +341,7 @@
             .emoji-card { font-size: 2rem; border-radius: 15px; }
             header { padding: 5px; }
             .controls { justify-content: center; width: 100%; }
+            .wheel-wrap { width: 260px; height: 260px; }
         }
     </style>
 </head>
@@ -266,13 +359,18 @@
     </div>
 
     <div class="controls">
+        <select class="mode-select" id="modeSelect" onchange="switchView(this.value)">
+            <option value="default">🎯 Default Mode</option>
+            <option value="wheel">🎡 Wheel Mode</option>
+            <option value="box">📦 Mystery Box</option>
+        </select>
         <div class="input-group">
             Min: <input type="number" id="minPoints" value="5">
         </div>
         <div class="input-group">
             Max: <input type="number" id="maxPoints" value="50">
         </div>
-        <button class="btn-pick" id="pickBtn" onclick="randomPick()">🌟 Random Pick</button>
+        <button class="btn-pick" id="pickBtn" onclick="handleMainAction()">🌟 Action</button>
         <button class="btn-shuffle" onclick="generateBoard()">🔄 Shuffle</button>
         <button class="btn-reset" onclick="resetGame()">🧹 Reset</button>
         <button class="btn-music" id="musicBtn" onclick="toggleMusic()">🎵 Music: Off</button>
@@ -280,7 +378,22 @@
     </div>
 </header>
 
-<div id="board"></div>
+<!-- Main Views -->
+<section id="view-default" class="view-container active">
+    <div id="board"></div>
+</section>
+
+<section id="view-wheel" class="view-container">
+    <div class="wheel-wrap">
+        <div class="wheel-pointer"></div>
+        <div class="wheel-center">✨</div>
+        <div class="wheel-outer" id="wheelObj" onclick="spinWheel()"></div>
+    </div>
+</section>
+
+<section id="view-box" class="view-container">
+    <div class="mystery-box-item" id="boxObj" onclick="openBox()">🎁</div>
+</section>
 
 <div class="reward-overlay" id="overlay" onclick="closeReward()">
     <div class="reward-content" id="rewardBox">
@@ -298,8 +411,9 @@
     let isMusicPlaying = false;
     let musicOsc = null;
     let isPicking = false;
+    let wheelRotation = 0;
 
-    // --- Audio System (Web Audio API) ---
+    // --- Audio System (KEEPING IDENTICAL) ---
     function initAudio() {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     }
@@ -326,7 +440,6 @@
         });
     }
 
-    // New Roulette Click Sound
     function playRouletteTick() {
         playSound(800 + Math.random() * 400, 'square', 0.05, 0.05);
     }
@@ -344,13 +457,10 @@
         }
     }
 
-    // UPDATED BACKGROUND MUSIC: New Chibi/Kawaii Pattern
     function startBGM() {
         if(!isMusicPlaying) return;
-        // Chibi Melody Pattern: E5, G5, A5, G5, C6...
         const melody = [659.25, 783.99, 880.00, 783.99, 1046.50, 880.00, 783.99, 659.25];
         let step = 0;
-        
         const playNote = () => {
             if(!isMusicPlaying) return;
             const osc = audioCtx.createOscillator();
@@ -369,38 +479,89 @@
         playNote();
     }
 
-    // --- Game Logic ---
-    function generateBoard() {
-        const board = document.getElementById('board');
-        board.innerHTML = '';
-        const count = 24; 
-        for (let i = 0; i < count; i++) {
-            const card = document.createElement('div');
-            card.className = 'emoji-card';
-            card.innerHTML = emojis[Math.floor(Math.random() * emojis.length)];
-            card.onclick = () => { if(!isPicking) revealPoints(card); };
-            board.appendChild(card);
-        }
-        createDecor();
+    // --- VIEW SWITCHING LOGIC ---
+    function switchView(mode) {
+        document.querySelectorAll('.view-container').forEach(v => v.classList.remove('active'));
+        document.getElementById('view-' + mode).classList.add('active');
+        playPop();
     }
 
-    function revealPoints(card) {
-        initAudio();
+    function handleMainAction() {
+        const mode = document.getElementById('modeSelect').value;
+        if(mode === 'default') randomPick();
+        if(mode === 'wheel') spinWheel();
+        if(mode === 'box') openBox();
+    }
+
+    // --- GAME LOGIC (CORE POINT SYSTEM REMAINS IDENTICAL) ---
+    function getPoints() {
         const min = parseInt(document.getElementById('minPoints').value) || 0;
         const max = parseInt(document.getElementById('maxPoints').value) || 100;
-        const points = Math.floor(Math.random() * (max - min + 1)) + min;
-        
-        card.classList.add('pop');
-        playPop();
-        
-        setTimeout(() => {
-            showOverlay(points);
-            card.classList.remove('pop');
-        }, 300);
-        
-        spawnParticles(card);
+        return Math.floor(Math.random() * (max - min + 1)) + min;
     }
 
+    function revealPoints(targetEl) {
+        initAudio();
+        const points = getPoints();
+        
+        // Use your existing particle effect
+        spawnParticles(targetEl);
+        
+        // Visual feedback based on mode
+        if(targetEl.classList.contains('emoji-card')) {
+            targetEl.classList.add('pop');
+            playPop();
+            setTimeout(() => {
+                showOverlay(points);
+                targetEl.classList.remove('pop');
+            }, 300);
+        } else {
+            // Wheel or Box
+            playPop();
+            showOverlay(points);
+        }
+    }
+
+    // --- NEW MODE: WHEEL LOGIC ---
+    function spinWheel() {
+        if (isPicking) return;
+        isPicking = true;
+        initAudio();
+        
+        const extraDegrees = 1800 + Math.floor(Math.random() * 360);
+        wheelRotation += extraDegrees;
+        
+        const wheel = document.getElementById('wheelObj');
+        wheel.style.transform = `rotate(${wheelRotation}deg)`;
+
+        // Simulate tick sounds while spinning
+        let ticks = 0;
+        const tickInterval = setInterval(() => {
+            playRouletteTick();
+            ticks++;
+            if(ticks > 25) clearInterval(tickInterval);
+        }, 150);
+
+        setTimeout(() => {
+            isPicking = false;
+            revealPoints(wheel);
+        }, 4000);
+    }
+
+    // --- NEW MODE: BOX LOGIC ---
+    function openBox() {
+        if (isPicking) return;
+        initAudio();
+        const box = document.getElementById('boxObj');
+        box.innerText = "🔓";
+        
+        setTimeout(() => {
+            revealPoints(box);
+            box.innerText = "🎁";
+        }, 400);
+    }
+
+    // --- SHARED UI LOGIC ---
     function showOverlay(points) {
         const overlay = document.getElementById('overlay');
         const box = document.getElementById('rewardBox');
@@ -420,7 +581,7 @@
         }, 300);
     }
 
-    // IMPROVED RANDOM PICK: Roulette Animation
+    // --- ORIGINAL DEFAULT RANDOM PICK ---
     function randomPick() {
         if (isPicking) return;
         isPicking = true;
@@ -435,27 +596,19 @@
         const maxIterations = 30 + Math.floor(Math.random() * 15);
 
         const runRoulette = () => {
-            // Remove previous highlight
             cards.forEach(c => c.classList.remove('highlight'));
-            
-            // Add highlight to current
             currentIndex = (currentIndex + 1) % cards.length;
             const currentCard = cards[currentIndex];
             currentCard.classList.add('highlight');
             currentCard.scrollIntoView({ behavior: 'auto', block: 'center' });
             
             playRouletteTick();
-            
             iterations++;
 
             if (iterations < maxIterations) {
-                // Gradually slow down
-                if (iterations > maxIterations * 0.7) {
-                    speed += 30;
-                }
+                if (iterations > maxIterations * 0.7) speed += 30;
                 setTimeout(runRoulette, speed);
             } else {
-                // Final selection
                 setTimeout(() => {
                     cards.forEach(c => c.classList.remove('highlight'));
                     isPicking = false;
@@ -463,8 +616,21 @@
                 }, 400);
             }
         };
-
         runRoulette();
+    }
+
+    function generateBoard() {
+        const board = document.getElementById('board');
+        board.innerHTML = '';
+        const count = 24; 
+        for (let i = 0; i < count; i++) {
+            const card = document.createElement('div');
+            card.className = 'emoji-card';
+            card.innerHTML = emojis[Math.floor(Math.random() * emojis.length)];
+            card.onclick = () => { if(!isPicking) revealPoints(card); };
+            board.appendChild(card);
+        }
+        createDecor();
     }
 
     function resetGame() {
@@ -500,7 +666,6 @@
         const icons = ['☁️', '💖', '⭐', '🍭', '🌸'];
         const existing = document.querySelectorAll('.decor');
         existing.forEach(e => e.remove());
-
         for(let i=0; i<15; i++) {
             const d = document.createElement('div');
             d.className = 'decor';
@@ -513,7 +678,7 @@
         }
     }
 
-    // --- Sparkle Cursor ---
+    // Sparkle Cursor
     window.addEventListener('mousemove', (e) => {
         if (Math.random() > 0.1) return;
         const s = document.createElement('div');
@@ -528,7 +693,6 @@
         setTimeout(() => s.remove(), 800);
     });
 
-    // Init
     window.onload = () => {
         setTimeout(() => {
             document.getElementById('loading').style.display = 'none';
@@ -536,6 +700,5 @@
         }, 1500);
     };
 </script>
-
 </body>
 </html>
