@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Teacher Mikee's English Classroom Hub</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Jua&display=swap');
+
+        :root {
+            --pastel-pink: #ffdae9;
+            --pastel-blue: #bde0fe;
+            --pastel-purple: #dec9e9;
+            --pastel-yellow: #fef9c3;
+            --text-color: #5d5d5d;
+            --nav-height: 85px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body, html {
+            margin: 0; padding: 0;
+            height: 100%; width: 100%;
+            font-family: 'Jua', sans-serif;
+            background-color: #fff5f8;
+            overflow: hidden;
+        }
+
+        #viewport-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100vw;
+            position: relative;
+        }
+
+        /* --- BACKGROUND LAYER --- */
+        #hub-bg-layer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: url('your-background-image.jpg') center/cover no-repeat;
+            z-index: 1; /* Lowest layer */
+        }
+
+        #app-viewport {
+            flex-grow: 1;
+            position: relative;
+            z-index: 5; /* Above BG */
+        }
+
+        /* --- HOME MENU SCREEN (FIXED VISIBILITY) --- */
+        #home-screen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start; /* Title starts at top */
+            padding-top: 40px;
+            z-index: 10; /* Above App Containers */
+            transition: opacity 0.4s ease, visibility 0.4s;
+        }
+
+        /* FIX 1: RESTORED MAIN TITLE */
+        .header-title {
+            font-family: 'Bungee', cursive;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 40px;
+            border-radius: 50px;
+            border: 5px solid var(--pastel-pink);
+            font-size: clamp(1.4rem, 5vw, 3rem);
+            margin-bottom: 10px;
+            box-shadow: 0 8px 0 var(--pastel-pink);
+            color: var(--text-color);
+            text-align: center;
+            z-index: 11;
+            white-space: nowrap;
+        }
+
+        /* FIX 2: GLOBAL RESET BUTTON */
+        .master-reset {
+            margin-bottom: 30px;
+            padding: 8px 20px;
+            background: #ff8fa3;
+            color: white;
+            border: 3px solid white;
+            border-radius: 25px;
+            font-family: 'Jua', sans-serif;
+            font-size: 0.9rem;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #ff4d6d;
+            transition: all 0.2s;
+            z-index: 11;
+        }
+
+        .master-reset:hover { transform: scale(1.05); background: #ff4d6d; }
+        .master-reset:active { transform: translateY(4px); box-shadow: none; }
+
+        .hub-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 20px;
+            width: 90%;
+            max-width: 1100px;
+            padding-bottom: 20px;
+        }
+
+        .menu-card {
+            background: white;
+            border: 5px solid transparent;
+            border-radius: 25px;
+            padding: 25px;
+            cursor: pointer;
+            font-family: 'Jua', sans-serif;
+            font-size: clamp(1.1rem, 2vw, 1.5rem);
+            color: var(--text-color);
+            transition: 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 8px 0 #ddd;
+        }
+        .c-pink { border-color: #ffc2d1; box-shadow: 0 8px 0 #ffc2d1; }
+        .c-blue { border-color: #a2d2ff; box-shadow: 0 8px 0 #a2d2ff; }
+        .c-purple { border-color: #c8b6ff; box-shadow: 0 8px 0 #c8b6ff; }
+        .c-yellow { border-color: #ffd6a5; box-shadow: 0 8px 0 #ffd6a5; }
+
+        .menu-card:hover { transform: translateY(-8px); }
+
+        /* --- GLOBAL NAVIGATION --- */
+        #global-nav {
+            height: var(--nav-height);
+            background: white;
+            border-top: 4px solid var(--pastel-pink);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            padding: 0 15px;
+            z-index: 1000;
+        }
+
+        .nav-item {
+            padding: 10px 15px;
+            border-radius: 18px;
+            cursor: pointer;
+            font-family: 'Jua', sans-serif;
+            font-size: 0.85rem;
+            background: #fff;
+            border: 2px solid #eee;
+            color: var(--text-color);
+            transition: 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .nav-item.active { background: var(--pastel-pink); border-color: white; color: #d63384; box-shadow: 0 4px 0 #ffb6c1; }
+        .nav-item span { font-size: 1.3rem; }
+
+        /* --- APP CONTAINERS --- */
+        .app-container {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: none;
+            background: white;
+            z-index: 6; /* Below Home Screen but above BG */
+        }
+        .app-container.visible { display: block; }
+
+        iframe { width: 100%; height: 100%; border: none; }
+
+        .hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+        @media (max-width: 600px) {
+            :root { --nav-height: 75px; }
+            .hub-grid { grid-template-columns: repeat(2, 1fr); }
+            .header-title { padding: 10px 20px; font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="viewport-wrapper">
+        <div id="app-viewport">
+            <div id="hub-bg-layer"></div>
+
+            <!-- DASHBOARD SCREEN -->
+            <div id="home-screen">
+                <div class="header-title">Teacher Mikee's English Classroom Hub</div>
+                <button class="master-reset" onclick="resetEverything()">🌸 GLOBAL RESET 🌸</button>
+                
+                <div class="hub-grid">
+                    <button class="menu-card c-pink" onclick="switchApp('groupmaker')"><span>👯</span> Maker</button>
+                    <button class="menu-card c-blue" onclick="switchApp('groupselector')"><span>🎯</span> Selector</button>
+                    <button class="menu-card c-purple" onclick="switchApp('whiteboard')"><span>✏️</span> Board</button>
+                    <button class="menu-card c-yellow" onclick="switchApp('reward')"><span>⭐</span> Rewards</button>
+                    <button class="menu-card c-pink" onclick="switchApp('studentpick')"><span>🙋‍♀️</span> Pick</button>
+                    <button class="menu-card c-blue" onclick="switchApp('timer')"><span>⏰</span> Timer</button>
+                </div>
+            </div>
+
+            <!-- PERSISTENT IFRAMES -->
+            <div id="container-groupmaker" class="app-container"><iframe src="groupmaker.html" id="if-groupmaker"></iframe></div>
+            <div id="container-groupselector" class="app-container"><iframe src="groupselector.html" id="if-groupselector"></iframe></div>
+            <div id="container-whiteboard" class="app-container"><iframe src="whiteboard.html" id="if-whiteboard"></iframe></div>
+            <div id="container-reward" class="app-container"><iframe src="reward.html" id="if-reward"></iframe></div>
+            <div id="container-studentpick" class="app-container"><iframe src="studentpick.html" id="if-studentpick"></iframe></div>
+            <div id="container-timer" class="app-container"><iframe src="timer.html" id="if-timer"></iframe></div>
+        </div>
+
+        <div id="global-nav">
+            <div class="nav-item active" id="nav-home" onclick="goHome()"><span>🏠</span>Home</div>
+            <div class="nav-item" id="nav-groupmaker" onclick="switchApp('groupmaker')"><span>👯</span>Maker</div>
+            <div class="nav-item" id="nav-groupselector" onclick="switchApp('groupselector')"><span>🎯</span>Selector</div>
+            <div class="nav-item" id="nav-whiteboard" onclick="switchApp('whiteboard')"><span>✏️</span>Board</div>
+            <div class="nav-item" id="nav-reward" onclick="switchApp('reward')"><span>⭐</span>Rewards</div>
+            <div class="nav-item" id="nav-studentpick" onclick="switchApp('studentpick')"><span>🙋‍♀️</span>Pick</div>
+            <div class="nav-item" id="nav-timer" onclick="switchApp('timer')"><span>⏰</span>Timer</div>
+        </div>
+    </div>
+
+    <script>
+        const appList = ['groupmaker', 'groupselector', 'whiteboard', 'reward', 'studentpick', 'timer'];
+
+        function switchApp(appId) {
+            document.getElementById('home-screen').classList.add('hidden');
+            appList.forEach(id => {
+                document.getElementById('container-' + id).classList.remove('visible');
+            });
+            document.getElementById('container-' + appId).classList.add('visible');
+            updateNavUI(appId);
+        }
+
+        function goHome() {
+            appList.forEach(id => {
+                document.getElementById('container-' + id).classList.remove('visible');
+            });
+            document.getElementById('home-screen').classList.remove('hidden');
+            updateNavUI('home');
+        }
+
+        function updateNavUI(activeId) {
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            document.getElementById('nav-' + activeId).classList.add('active');
+        }
+
+        function resetEverything() {
+            if(confirm("Teacher Mikee, do you want to reset all apps? This clears all scores and groups!")) {
+                appList.forEach(id => {
+                    const iframe = document.getElementById('if-' + id);
+                    iframe.src = iframe.src;
+                });
+                goHome();
+            }
+        }
+    </script>
+</body>
+</html>

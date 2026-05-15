@@ -1,0 +1,332 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Teacher Mikee's Classroom Whiteboard - Global Clear Fix</title>
+    <link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --p-red: #ffadad; --p-orange: #ffd6a5; --p-yellow: #fdffb6;
+            --p-green: #caffbf; --p-blue: #9bf6ff; --p-purple: #bdb2ff;
+            --p-pink: #ffc6ff; --ui-bg: #ffffff;
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; font-family: 'Balsamiq Sans', sans-serif;
+            background: #e0e0e0; touch-action: none;
+        }
+
+        header {
+            height: 65px; background: white; display: flex;
+            align-items: center; justify-content: space-between;
+            padding: 0 20px; border-bottom: 4px solid #ccc; z-index: 100;
+        }
+        .credits { font-size: 0.75rem; color: #777; line-height: 1.2; }
+        .timer-group { display: flex; align-items: center; gap: 8px; }
+        #timer-box { 
+            font-size: 1.8rem; min-width: 85px; text-align: center;
+            background: #fff; border: 3px solid var(--p-yellow); border-radius: 12px;
+        }
+
+        #board-area {
+            position: absolute; top: 65px; bottom: 85px; left: 0; right: 0;
+            display: flex; background: #333; gap: 5px; padding: 5px; box-sizing: border-box;
+        }
+        .board-wrap {
+            flex: 1; height: 100%; background: #fff; border-radius: 8px;
+            position: relative; overflow: hidden; display: flex; flex-direction: column;
+        }
+        #wrap-right { display: none; }
+        canvas { flex: 1; width: 100%; touch-action: none; background: #fff; }
+
+        /* --- Individual Control Bars --- */
+        .board-controls {
+            background: #f9f9f9; border-top: 2px solid #eee;
+            padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+        }
+        .palette { display: flex; gap: 5px; }
+        .color-btn {
+            width: 24px; height: 24px; border-radius: 50%; border: 2px solid #eee;
+            cursor: pointer; transition: 0.2s;
+        }
+        .color-btn.selected { transform: scale(1.2); border-color: #444; }
+
+        .tool-row { display: flex; gap: 8px; align-items: center; }
+
+        /* --- Overlays --- */
+        #modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+            display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .chibi-modal {
+            background: white; padding: 40px; border-radius: 35px;
+            border: 10px solid var(--p-purple); text-align: center;
+            transform: scale(0.5); opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .chibi-modal.active { transform: scale(1); opacity: 1; }
+        #cd-overlay {
+            position: fixed; inset: 0; background: rgba(255,255,255,0.9);
+            display: none; justify-content: center; align-items: center;
+            z-index: 500; font-size: 12rem; color: var(--p-blue);
+        }
+
+        /* --- Buttons --- */
+        button {
+            font-family: 'Balsamiq Sans', sans-serif; font-weight: bold;
+            border: none; border-radius: 15px; cursor: pointer;
+            transition: 0.1s; box-shadow: 0 3px 0 #999; padding: 6px 12px; font-size: 0.85rem;
+        }
+        button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #999; }
+        button:disabled { filter: grayscale(1); opacity: 0.6; }
+        .btn-blue { background: var(--p-blue); }
+        .btn-green { background: var(--p-green); }
+        .btn-pink { background: var(--p-pink); }
+        .btn-yellow { background: var(--p-yellow); }
+        .btn-purple { background: var(--p-purple); }
+        .tool-on { outline: 3px solid #444; background: white !important; }
+        .indicator { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; border: 1px solid #999; }
+        
+        footer {
+            position: absolute; bottom: 0; width: 100%; height: 50px;
+            background: white; border-top: 4px solid #ccc;
+            display: flex; align-items: center; justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+<div id="modal-overlay"><div class="chibi-modal" id="modal-content"><h1 id="modal-text" style="font-size: 3.5rem; margin:0;"></h1></div></div>
+<div id="cd-overlay">3</div>
+
+<header>
+    <div class="credits">Created by:<br><b>Teacher Mikee (FET)</b></div>
+    <div class="timer-group">
+        <button class="btn-yellow" onclick="changeTimer(-5)">-</button>
+        <div id="timer-box">00:30</div>
+        <button class="btn-yellow" onclick="changeTimer(5)">+</button>
+        <button class="btn-pink" onclick="resetSystem()">Reset (重置)</button>
+        <button class="btn-purple" onclick="clearAllBoards()">Clear All (全部清除)</button>
+        <button class="btn-green" id="start-btn" onclick="triggerCountdown()">Start (開始)!</button>
+    </div>
+    <button class="btn-purple" id="mode-btn" onclick="toggleDualMode()">Dual Mode (雙人模式)</button>
+</header>
+
+<div id="board-area">
+    <div class="board-wrap" id="wrap-left">
+        <canvas id="canvas-left"></canvas>
+        <div class="board-controls" id="ctrl-left"></div>
+    </div>
+    <div class="board-wrap" id="wrap-right">
+        <canvas id="canvas-right"></canvas>
+        <div class="board-controls" id="ctrl-right"></div>
+    </div>
+</div>
+
+<footer>
+    <div style="color: #999; font-size: 0.9rem;">Teacher Mikee's Classroom Whiteboard</div>
+</footer>
+
+<script>
+    const COLORS = ['#000000', '#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff924c'];
+    
+    function createBoard(id) {
+        const canvas = document.getElementById(`canvas-${id}`);
+        const ctx = canvas.getContext('2d', { desynchronized: true });
+        const ctrlBox = document.getElementById(`ctrl-${id}`);
+        
+        let boardState = {
+            tool: 'pen',
+            color: '#000000',
+            size: 10,
+            pointers: new Map()
+        };
+
+        function buildUI() {
+            ctrlBox.innerHTML = `
+                <div class="palette" id="palette-${id}"></div>
+                <div class="tool-row">
+                    <button class="btn-blue tool-on" id="pen-${id}"><span class="indicator" style="background:${boardState.color}"></span>Pen (畫筆)</button>
+                    <button class="btn-blue" id="eraser-${id}">Erase (橡皮擦)</button>
+                    <button class="btn-yellow" id="size-${id}">Size: ${boardState.size}</button>
+                    <button class="btn-pink" id="clear-${id}">Clear (清除)</button>
+                </div>
+            `;
+
+            const p = document.getElementById(`palette-${id}`);
+            COLORS.forEach(c => {
+                const b = document.createElement('div');
+                b.className = `color-btn ${c === boardState.color ? 'selected' : ''}`;
+                b.style.background = c;
+                b.onclick = () => {
+                    boardState.color = c;
+                    boardState.tool = 'pen';
+                    refreshUI();
+                    beep(600, 0.05);
+                };
+                p.appendChild(b);
+            });
+
+            document.getElementById(`pen-${id}`).onclick = () => { boardState.tool = 'pen'; refreshUI(); beep(500, 0.05); };
+            document.getElementById(`eraser-${id}`).onclick = () => { boardState.tool = 'eraser'; refreshUI(); beep(500, 0.05); };
+            document.getElementById(`clear-${id}`).onclick = () => { clear(); beep(200, 0.1); };
+            document.getElementById(`size-${id}`).onclick = () => {
+                const sizes = [4, 10, 22];
+                let idx = sizes.indexOf(boardState.size);
+                boardState.size = sizes[(idx + 1) % sizes.length];
+                refreshUI();
+                beep(550, 0.05);
+            };
+        }
+
+        function refreshUI() {
+            buildUI();
+            document.getElementById(`pen-${id}`).classList.toggle('tool-on', boardState.tool === 'pen');
+            document.getElementById(`eraser-${id}`).classList.toggle('tool-on', boardState.tool === 'eraser');
+        }
+
+        function clear() {
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function resize() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            clear();
+        }
+
+        canvas.addEventListener('pointerdown', e => {
+            if (!gameState.writable) return;
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            boardState.pointers.set(e.pointerId, { x: e.clientX - rect.left, y: e.clientY - rect.top });
+            beep(400, 0.02);
+        });
+
+        canvas.addEventListener('pointermove', e => {
+            if (!boardState.pointers.has(e.pointerId)) return;
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const lastPos = boardState.pointers.get(e.pointerId);
+            const currentPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+
+            ctx.beginPath();
+            ctx.strokeStyle = boardState.tool === 'eraser' ? '#FFFFFF' : boardState.color;
+            ctx.lineWidth = boardState.size;
+            ctx.lineCap = 'round';
+            ctx.moveTo(lastPos.x, lastPos.y);
+            ctx.lineTo(currentPos.x, currentPos.y);
+            ctx.stroke();
+
+            boardState.pointers.set(e.pointerId, currentPos);
+        });
+
+        const stop = e => boardState.pointers.delete(e.pointerId);
+        canvas.addEventListener('pointerup', stop);
+        canvas.addEventListener('pointerleave', stop);
+
+        buildUI();
+        return { resize, clear };
+    }
+
+    const gameState = {
+        left: null,
+        right: null,
+        isDual: false,
+        writable: true,
+        timeLeft: 30,
+        timer: null
+    };
+
+    function init() {
+        gameState.left = createBoard('left');
+        gameState.right = createBoard('right');
+        window.addEventListener('resize', () => { gameState.left.resize(); gameState.right.resize(); });
+        gameState.left.resize();
+        gameState.right.resize();
+    }
+
+    function toggleDualMode() {
+        gameState.isDual = !gameState.isDual;
+        document.getElementById('wrap-right').style.display = gameState.isDual ? 'flex' : 'none';
+        document.getElementById('mode-btn').innerText = gameState.isDual ? "Singular Mode (單人模式)" : "Dual Mode (雙人模式)";
+        gameState.left.resize();
+        gameState.right.resize();
+        beep(800, 0.1);
+    }
+
+    function changeTimer(v) {
+        gameState.timeLeft = Math.max(5, gameState.timeLeft + v);
+        document.getElementById('timer-box').innerText = `00:${gameState.timeLeft.toString().padStart(2, '0')}`;
+    }
+
+    function triggerCountdown() {
+        gameState.writable = false;
+        document.getElementById('start-btn').disabled = true;
+        const screen = document.getElementById('cd-overlay');
+        screen.style.display = 'flex';
+        let c = 3; screen.innerText = c;
+        const intrvl = setInterval(() => {
+            c--;
+            if (c > 0) { screen.innerText = c; beep(400, 0.1); }
+            else if (c === 0) { screen.innerText = "GO!"; beep(1000, 0.2); }
+            else { clearInterval(intrvl); screen.style.display = 'none'; startGame(); }
+        }, 1000);
+    }
+
+    function startGame() {
+        gameState.writable = true;
+        gameState.timer = setInterval(() => {
+            gameState.timeLeft--;
+            document.getElementById('timer-box').innerText = `00:${gameState.timeLeft.toString().padStart(2, '0')}`;
+            if (gameState.timeLeft <= 0) {
+                clearInterval(gameState.timer);
+                gameState.writable = false;
+                popup("Time's Up (時間到)!", 3000);
+                beep(150, 0.6);
+            }
+        }, 1000);
+    }
+
+    function clearAllBoards() {
+        gameState.left.clear();
+        gameState.right.clear();
+        popup("Clear All (全部清除)!");
+        beep(200, 0.2);
+    }
+
+    function resetSystem() {
+        clearInterval(gameState.timer);
+        gameState.timeLeft = 30;
+        gameState.writable = true;
+        document.getElementById('timer-box').innerText = "00:30";
+        document.getElementById('start-btn').disabled = false;
+        clearAllBoards();
+        popup("Reset (已重置)!");
+    }
+
+    function popup(msg, time = 1500) {
+        const ov = document.getElementById('modal-overlay');
+        const content = document.getElementById('modal-content');
+        document.getElementById('modal-text').innerText = msg;
+        ov.style.display = 'flex';
+        setTimeout(() => content.classList.add('active'), 10);
+        setTimeout(() => {
+            content.classList.remove('active');
+            setTimeout(() => ov.style.display = 'none', 300);
+        }, time);
+    }
+
+    const audio = new (window.AudioContext || window.webkitAudioContext)();
+    function beep(f, d) {
+        const o = audio.createOscillator(); const g = audio.createGain();
+        o.frequency.value = f; g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + d);
+        o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+    }
+
+    init();
+</script>
+</body>
+</html>

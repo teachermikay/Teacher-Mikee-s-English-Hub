@@ -1,0 +1,505 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kawaii Classroom Timer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pastel-pink: #ffdae9;
+            --pastel-blue: #d0f0ff;
+            --pastel-purple: #e2d1f9;
+            --pastel-yellow: #fff5ba;
+            --pastel-green: #baffc9;
+            --accent-pink: #ff85a1;
+            --white: #ffffff;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Jua', sans-serif;
+            background: linear-gradient(135deg, var(--pastel-pink), var(--pastel-blue), var(--pastel-purple));
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .decor {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.6;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            padding: 10px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 4px 15px var(--shadow);
+            border-bottom: 4px solid var(--accent-pink);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .credits {
+            font-size: 0.75rem;
+            color: #888;
+            line-height: 1.2;
+        }
+
+        .title {
+            font-size: 1.5rem;
+            color: var(--accent-pink);
+            text-shadow: 2px 2px 0px white;
+            margin: 0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            background: var(--white);
+            padding: 5px 12px;
+            border-radius: 20px;
+            border: 2px solid var(--accent-pink);
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        input {
+            width: 50px;
+            border: none;
+            text-align: center;
+            font-family: 'Jua';
+            outline: none;
+            font-size: 1.1rem;
+            color: var(--accent-pink);
+            background: transparent;
+        }
+
+        button {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 25px;
+            font-family: 'Jua';
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 0 var(--shadow);
+            color: white;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        button:active {
+            transform: translateY(3px);
+            box-shadow: none;
+        }
+
+        .btn-start { background: #ff85a1; }
+        .btn-pause { background: #6eb5ff; }
+        .btn-reset { background: #baffc9; color: #555; }
+        .btn-music { background: #e2d1f9; color: #555; }
+        .btn-fs { background: #fff5ba; color: #555; }
+
+        main {
+            height: calc(100vh - 120px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+            position: relative;
+        }
+
+        .timer-card {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 40px 80px;
+            border-radius: 50px;
+            box-shadow: 0 20px 40px var(--shadow);
+            border: 8px solid var(--white);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        /* --- UPDATED TIMER COLOR STYLE --- */
+        .timer-display {
+            font-size: 12rem;
+            background: linear-gradient(to bottom, #a2d2ff, #baffc9);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(4px 4px 0px rgba(255, 255, 255, 0.8));
+            line-height: 1;
+            margin: 0;
+            transition: all 0.3s ease;
+        }
+
+        .timer-active {
+            animation: pulseGlow 1s infinite alternate;
+        }
+
+        .timer-warning {
+            animation: shakePulse 0.5s infinite;
+            background: linear-gradient(to bottom, #ff4b2b, #ff85a1);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        @keyframes pulseGlow {
+            from { transform: scale(1); filter: drop-shadow(0 0 10px rgba(162, 210, 255, 0.4)); }
+            to { transform: scale(1.02); filter: drop-shadow(0 0 30px rgba(186, 255, 201, 0.6)); }
+        }
+
+        @keyframes shakePulse {
+            0% { transform: scale(1.1) rotate(0deg); }
+            25% { transform: scale(1.1) rotate(2deg); }
+            50% { transform: scale(1.1) rotate(0deg); }
+            75% { transform: scale(1.1) rotate(-2deg); }
+            100% { transform: scale(1.1) rotate(0deg); }
+        }
+
+        .motivational-msg {
+            margin-top: 20px;
+            font-size: 2rem;
+            color: #777;
+            text-align: center;
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            animation: particleMove 1s ease-out forwards;
+            z-index: 10;
+        }
+
+        @keyframes particleMove {
+            to { transform: translate(var(--x), var(--y)) rotate(360deg); opacity: 0; }
+        }
+
+        #loading {
+            position: fixed;
+            inset: 0;
+            background: var(--white);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .loader-emoji { font-size: 4rem; animation: bounce 1s infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+
+        @media (max-width: 800px) {
+            .timer-display { font-size: 8rem; }
+            .timer-card { padding: 30px 50px; }
+        }
+
+        @media (max-width: 500px) {
+            .timer-display { font-size: 5rem; }
+            .timer-card { padding: 20px 30px; border-radius: 30px; }
+            .motivational-msg { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="loading">
+    <div class="loader-emoji">⏰</div>
+    <p>Loading Kawaii Timer...</p>
+</div>
+
+<header>
+    <div class="header-top">
+        <div class="credits">
+            Made by: Mikee B. Gamboa<br>
+            <b>“Teacher Mikee” F.E.T</b>
+        </div>
+        <h1 class="title">✨ Kawaii Classroom Timer</h1>
+        <div></div>
+    </div>
+
+    <div class="controls">
+        <div class="input-group">
+            Min: <input type="number" id="minInput" value="5" min="0" max="99">
+        </div>
+        <div class="input-group">
+            Sec: <input type="number" id="secInput" value="0" min="0" max="59">
+        </div>
+        <button class="btn-start" id="startBtn" onclick="startTimer()">▶️ START</button>
+        <button class="btn-pause" id="pauseBtn" onclick="pauseTimer()">⏸️ PAUSE</button>
+        <button class="btn-reset" onclick="resetTimer()">🔄 RESET</button>
+        <button class="btn-music" id="musicBtn" onclick="toggleMusic()">🎵 Music: Off</button>
+        <button class="btn-fs" onclick="toggleFS()">🖥️ Fullscreen</button>
+    </div>
+</header>
+
+<main>
+    <div class="timer-card" id="timerCard">
+        <p class="timer-display" id="display">05:00</p>
+        <div class="motivational-msg" id="motivation">Ready? Let's focus!</div>
+    </div>
+</main>
+
+<script>
+    let timeLeft = 300;
+    let timerId = null;
+    let isMusicPlaying = false;
+    let audioCtx = null;
+    const messages = ["Let’s focus!", "Time to shine!", "You can do it!", "Keep going!", "Almost there!"];
+    const emojis = ['⭐', '🍭', '🎀', '🧁', '🎨', '🐻', '🌈', '🍓', '🐰', '🍪', '🦄', '💎'];
+
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    function playSound(freq, type, duration, volume = 0.1) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playClick() { playSound(800, 'sine', 0.1); }
+    function playEnd() { 
+        [523, 659, 783, 1046, 1318].forEach((f, i) => {
+            setTimeout(() => playSound(f, 'triangle', 0.5, 0.1), i * 150);
+        });
+    }
+
+    function toggleMusic() {
+        initAudio();
+        isMusicPlaying = !isMusicPlaying;
+        document.getElementById('musicBtn').innerText = `🎵 Music: ${isMusicPlaying ? 'On' : 'Off'}`;
+        if (!isMusicPlaying && timerId) stopBGM();
+        else if (isMusicPlaying && timerId) startBGM();
+    }
+
+    // --- NEW UPDATED KAWAII CHIBI BGM ---
+    let bgmInterval = null;
+    function startBGM() {
+        if (!isMusicPlaying || bgmInterval) return;
+        // Upbeat rhythmic pentatonic pattern (C major pentatonic)
+        const melody = [523.25, 587.33, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33];
+        let i = 0;
+        bgmInterval = setInterval(() => {
+            if (!timerId) return;
+            const now = audioCtx.currentTime;
+            
+            // Plucky upbeat synth sound
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(melody[i % melody.length], now);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            
+            g.gain.setValueAtTime(0.02, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+            
+            osc.start(now);
+            osc.stop(now + 0.5);
+            
+            i++;
+        }, 500); // Faster rhythmic tempo for upbeat feel
+    }
+
+    function stopBGM() {
+        clearInterval(bgmInterval);
+        bgmInterval = null;
+    }
+
+    function updateDisplay() {
+        const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+        const s = (timeLeft % 60).toString().padStart(2, '0');
+        const display = document.getElementById('display');
+        display.innerText = `${m}:${s}`;
+        
+        const card = document.getElementById('timerCard');
+        if (timerId) {
+            if (timeLeft <= 10 && timeLeft > 0) {
+                display.className = 'timer-display timer-warning';
+            } else {
+                display.className = 'timer-display timer-active';
+            }
+        } else {
+            display.className = 'timer-display';
+        }
+    }
+
+    function startTimer() {
+        if (timerId) return;
+        initAudio();
+        playClick();
+        
+        if (timeLeft <= 0) resetTimer(); 
+        
+        if (timeLeft === (parseInt(document.getElementById('minInput').value) * 60 + parseInt(document.getElementById('secInput').value))) {
+            const m = parseInt(document.getElementById('minInput').value) || 0;
+            const s = parseInt(document.getElementById('secInput').value) || 0;
+            timeLeft = (m * 60) + s;
+        }
+
+        if (timeLeft <= 0) return;
+
+        timerId = setInterval(() => {
+            timeLeft--;
+            updateDisplay();
+            
+            if (timeLeft % 30 === 0 && timeLeft > 0) {
+                document.getElementById('motivation').innerText = messages[Math.floor(Math.random() * messages.length)];
+            }
+
+            if (timeLeft <= 0) {
+                clearInterval(timerId);
+                timerId = null;
+                finishTimer();
+            }
+        }, 1000);
+
+        startBGM();
+        document.getElementById('motivation').innerText = "Focus time! 🌈";
+    }
+
+    function pauseTimer() {
+        playClick();
+        clearInterval(timerId);
+        timerId = null;
+        stopBGM();
+        updateDisplay();
+        document.getElementById('motivation').innerText = "Paused. Deep breath! ✨";
+    }
+
+    function resetTimer() {
+        playClick();
+        clearInterval(timerId);
+        timerId = null;
+        stopBGM();
+        const m = parseInt(document.getElementById('minInput').value) || 0;
+        const s = parseInt(document.getElementById('secInput').value) || 0;
+        timeLeft = (m * 60) + s;
+        updateDisplay();
+        document.getElementById('motivation').innerText = "Ready? Let's focus!";
+    }
+
+    function finishTimer() {
+        stopBGM();
+        playEnd();
+        updateDisplay();
+        document.getElementById('motivation').innerText = "Great Job! Time's Up! 🎉";
+        spawnConfetti();
+        
+        const display = document.getElementById('display');
+        display.style.transform = "scale(1.5)";
+        setTimeout(() => display.style.transform = "scale(1)", 500);
+    }
+
+    function spawnConfetti() {
+        for(let i=0; i<50; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.innerHTML = emojis[Math.floor(Math.random() * emojis.length)];
+            p.style.left = '50vw';
+            p.style.top = '50vh';
+            p.style.fontSize = (Math.random() * 20 + 20) + 'px';
+            p.style.setProperty('--x', (Math.random() - 0.5) * 800 + 'px');
+            p.style.setProperty('--y', (Math.random() - 0.5) * 800 + 'px');
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 1000);
+        }
+    }
+
+    function toggleFS() {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+    }
+
+    function createDecor() {
+        const icons = ['☁️', '💖', '⭐', '🍭', '🌸', '✨'];
+        for(let i=0; i<15; i++) {
+            const d = document.createElement('div');
+            d.className = 'decor';
+            d.innerHTML = icons[Math.floor(Math.random() * icons.length)];
+            d.style.left = Math.random() * 95 + 'vw';
+            d.style.top = Math.random() * 95 + 'vh';
+            d.style.fontSize = (Math.random() * 20 + 20) + 'px';
+            d.style.animationDelay = (Math.random() * 5) + 's';
+            document.body.appendChild(d);
+        }
+    }
+
+    window.addEventListener('mousemove', (e) => {
+        if (Math.random() > 0.1) return;
+        const s = document.createElement('div');
+        s.className = 'particle';
+        s.innerHTML = '✨';
+        s.style.left = e.pageX + 'px';
+        s.style.top = e.pageY + 'px';
+        s.style.fontSize = '12px';
+        s.style.setProperty('--x', (Math.random() - 0.5) * 50 + 'px');
+        s.style.setProperty('--y', (Math.random() - 0.5) * 50 + 'px');
+        document.body.appendChild(s);
+        setTimeout(() => s.remove(), 800);
+    });
+
+    window.onload = () => {
+        createDecor();
+        setTimeout(() => {
+            document.getElementById('loading').style.display = 'none';
+        }, 1200);
+    };
+</script>
+</body>
+</html>

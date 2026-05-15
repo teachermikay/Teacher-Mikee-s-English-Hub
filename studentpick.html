@@ -1,0 +1,453 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Teacher Mikee's English Hub - Lucky Student</title>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pink: #ffb7ce;
+            --blue: #a2d2ff;
+            --purple: #c8b6ff;
+            --yellow: #fdffb6;
+            --white: #ffffff;
+            --text: #5b5b5b;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: 'Jua', sans-serif;
+            overflow: hidden;
+            /* Fallback Pastel Gradient */
+            background: linear-gradient(135deg, #ffb7ce 0%, #a2d2ff 100%);
+            color: var(--text);
+        }
+
+        /* FIXED BACKGROUND LOGIC */
+        .bg-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* Loads local file menu_bg.jpg */
+            background-image: url('menu_bg.jpg');
+            /* Ensures NO cropping, scales to fit screen */
+            background-size: contain; 
+            background-repeat: no-repeat;
+            background-position: center;
+            background-attachment: fixed;
+            z-index: -2;
+        }
+
+        .bg-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* Soft pastel readability overlay - image remains visible */
+            background: rgba(255, 255, 255, 0.4); 
+            backdrop-filter: blur(1px);
+            z-index: -1;
+        }
+
+        /* Floating Decorations */
+        .candy {
+            position: absolute;
+            font-size: 2rem;
+            animation: float 6s ease-in-out infinite;
+            z-index: 0;
+            opacity: 0.7;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(20deg); }
+        }
+
+        /* Main Layout */
+        .app-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        header {
+            margin-bottom: 20px;
+            animation: glow 3s ease-in-out infinite alternate;
+        }
+
+        h1 {
+            font-size: clamp(1.8rem, 5vw, 3.5rem);
+            color: #ff6b9d;
+            text-shadow: 3px 3px 0px white;
+            margin: 0;
+        }
+
+        p.subtitle {
+            font-size: clamp(1rem, 3vw, 1.8rem);
+            color: #7d5fff;
+            margin: 5px 0 0 0;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 5px #fff, 0 0 10px #ffb7ce; }
+            to { text-shadow: 0 0 10px #fff, 0 0 20px #ffb7ce, 0 0 30px #ff6b9d; }
+        }
+
+        /* Glass Card */
+        .main-card {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 30px;
+            border-radius: 40px;
+            box-shadow: 0 15px 30px var(--shadow);
+            border: 8px solid var(--white);
+            width: 90%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+        }
+
+        /* Input Styles */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="number"] {
+            width: 120px;
+            padding: 10px;
+            border-radius: 20px;
+            border: 4px solid var(--blue);
+            font-family: 'Jua', sans-serif;
+            font-size: 1.5rem;
+            text-align: center;
+            outline: none;
+            color: var(--text);
+        }
+
+        /* Button Styles */
+        .btn {
+            font-family: 'Jua', sans-serif;
+            font-size: 1.4rem;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 6px 0 rgba(0,0,0,0.1);
+            position: relative;
+            top: 0;
+        }
+
+        .btn:active {
+            top: 4px;
+            box-shadow: 0 2px 0 rgba(0,0,0,0.1);
+            transform: scale(0.95);
+        }
+
+        .btn-input { background-color: var(--blue); color: white; }
+        .btn-choose { background-color: #ff6b9d; color: white; font-size: 2rem; width: 100%; margin-top: 10px; }
+        .btn-reset { background-color: var(--purple); color: white; margin-top: 10px; font-size: 1rem; }
+
+        .btn:hover {
+            filter: brightness(1.05);
+            transform: translateY(-2px);
+        }
+
+        /* Result Display */
+        #display-area {
+            height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .lucky-number {
+            font-size: 8rem;
+            color: #ff6b9d;
+            text-shadow: 5px 5px 0px white;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .rolling {
+            animation: shake 0.1s infinite;
+            color: var(--purple);
+            opacity: 0.7;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            50% { transform: translate(-1px, -2px) rotate(-1deg); }
+            100% { transform: translate(1px, 1px) rotate(0deg); }
+        }
+
+        /* Popup */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            border: 10px solid var(--yellow);
+            max-width: 80%;
+            animation: popIn 0.4s ease-out;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 99;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- Background Layers -->
+    <div class="bg-container"></div>
+    <div class="bg-overlay"></div>
+    
+    <!-- Floating Candy Decorations -->
+    <div class="candy" style="top:10%; left:10%;">🍭</div>
+    <div class="candy" style="top:20%; right:15%;">🍬</div>
+    <div class="candy" style="bottom:15%; left:20%;">🧁</div>
+    <div class="candy" style="bottom:10%; right:10%;">✨</div>
+
+    <div class="app-wrapper">
+        <header>
+            <h1>Teacher Mikee’s English Hub</h1>
+            <p class="subtitle">The Lucky Student</p>
+        </header>
+
+        <div class="main-card">
+            <!-- Setup Section -->
+            <div id="setup-section" class="input-group">
+                <label for="studentCount">Number of Students</label>
+                <input type="number" id="studentCount" min="1" max="100" value="30">
+                <button class="btn btn-input" onclick="initializeGame()">Start Class!</button>
+            </div>
+
+            <!-- Game Section -->
+            <div id="game-section" class="hidden">
+                <div id="display-area">
+                    <div id="number-display" class="lucky-number">?</div>
+                </div>
+                <button id="choose-btn" class="btn btn-choose" onclick="pickStudent()">Choose</button>
+                <button class="btn btn-reset" onclick="resetGame()">Reset Game</button>
+                <p id="remaining-text" style="margin-top: 15px; color: #999;">Remaining: 0</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popup Modal -->
+    <div id="done-modal" class="modal">
+        <div class="modal-content">
+            <h2 style="color: #ff6b9d; font-size: 2rem;">🎉 Yay! 🎉</h2>
+            <p style="font-size: 1.2rem;">All students have been selected!</p>
+            <button class="btn btn-input" onclick="resetGame()">Start New Round</button>
+        </div>
+    </div>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <script>
+        // --- Audio Engine ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playPop() {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        function playDrumRoll(duration) {
+            const bufferSize = audioCtx.sampleRate * duration;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(100, audioCtx.currentTime);
+            filter.frequency.linearRampToValueAtTime(400, audioCtx.currentTime + duration);
+            noise.connect(filter);
+            filter.connect(audioCtx.destination);
+            noise.start();
+        }
+
+        function playWinSound() {
+            const notes = [523.25, 659.25, 783.99, 1046.50]; 
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + (i * 0.1));
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime + (i * 0.1));
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + (i * 0.1) + 0.4);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + (i * 0.1));
+                osc.stop(audioCtx.currentTime + (i * 0.1) + 0.4);
+            });
+        }
+
+        // --- Game Logic ---
+        let students = [];
+        let available = [];
+
+        function initializeGame() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            playPop();
+            const count = parseInt(document.getElementById('studentCount').value);
+            if (isNaN(count) || count < 1) return alert("Please enter a valid number!");
+            
+            students = Array.from({length: count}, (_, i) => i + 1);
+            available = [...students];
+            
+            document.getElementById('setup-section').classList.add('hidden');
+            document.getElementById('game-section').classList.remove('hidden');
+            updateRemaining();
+        }
+
+        function updateRemaining() {
+            document.getElementById('remaining-text').innerText = `Remaining: ${available.length} / ${students.length}`;
+        }
+
+        function pickStudent() {
+            if (available.length === 0) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const btn = document.getElementById('choose-btn');
+            const display = document.getElementById('number-display');
+            btn.disabled = true;
+            
+            playDrumRoll(1.5);
+            display.classList.add('rolling');
+            
+            let rollInterval = setInterval(() => {
+                display.innerText = Math.floor(Math.random() * students.length) + 1;
+            }, 50);
+
+            setTimeout(() => {
+                clearInterval(rollInterval);
+                display.classList.remove('rolling');
+                
+                const randomIndex = Math.floor(Math.random() * available.length);
+                const winner = available.splice(randomIndex, 1)[0];
+                
+                display.innerText = winner;
+                playWinSound();
+                triggerConfetti();
+                updateRemaining();
+                
+                btn.disabled = false;
+
+                if (available.length === 0) {
+                    setTimeout(() => {
+                        document.getElementById('done-modal').style.display = 'flex';
+                    }, 1000);
+                }
+            }, 1500);
+        }
+
+        function resetGame() {
+            playPop();
+            document.getElementById('done-modal').style.display = 'none';
+            document.getElementById('setup-section').classList.remove('hidden');
+            document.getElementById('game-section').classList.add('hidden');
+            document.getElementById('number-display').innerText = "?";
+        }
+
+        // --- Confetti Effect ---
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function triggerConfetti() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            for (let i = 0; i < 50; i++) {
+                particles.push({
+                    x: window.innerWidth / 2,
+                    y: window.innerHeight / 2,
+                    vX: (Math.random() - 0.5) * 15,
+                    vY: (Math.random() - 0.5) * 15,
+                    color: `hsl(${Math.random() * 360}, 100%, 70%)`,
+                    size: Math.random() * 10 + 5
+                });
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, i) => {
+                p.x += p.vX;
+                p.y += p.vY;
+                p.vY += 0.2; 
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+                if (p.y > canvas.height) particles.splice(i, 1);
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
